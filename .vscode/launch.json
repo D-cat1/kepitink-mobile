@@ -1,0 +1,32 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        
+        {
+            "name": "kepitink_app (dev)",
+            "request": "launch",
+            "type": "dart",
+            "toolArgs": ["--dart-define-from-file=.env"]
+        },
+        {
+            "name": "kepitink_app (prod)",
+            "request": "launch",
+            "type": "dart",
+            "toolArgs": ["--dart-define-from-file=.env.prod"]
+        },
+        {
+            "name": "kepitink_app (profile mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "toolArgs": ["--dart-define-from-file=.env.prod"]
+        },
+        {
+            "name": "kepitink_app (release mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release",
+            "toolArgs": ["--dart-define-from-file=.env.prod"]
+        }
+    ]
+}
