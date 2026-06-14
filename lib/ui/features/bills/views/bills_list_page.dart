@@ -9,9 +9,10 @@ import 'edit_bill_page.dart';
 
 class BillsListPage extends StatefulWidget {
   final VoidCallback onAddBill;
-
+  final String periode;
   const BillsListPage({
     super.key,
+    required this.periode,
     required this.onAddBill,
   });
 
@@ -54,7 +55,10 @@ class _BillsListPageState extends State<BillsListPage>
 
   Future<void> _loadBills() async {
     setState(() => _isLoadingBills = true);
-    final response = await _billRepository.getBills(page: 1);
+    final response = await _billRepository.getBills(
+      page: 1,
+      periode: widget.periode,
+    );
     if (mounted) {
       setState(() {
         _bills = response.bills;
@@ -113,14 +117,19 @@ class _BillsListPageState extends State<BillsListPage>
                     ? widget.onAddBill
                     : _showAddCategorySheet,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.onSurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.add_rounded,
-                      size: 16, color: AppColors.surfaceContainerLowest),
+                  child: Icon(
+                    Icons.add_rounded,
+                    size: 16,
+                    color: AppColors.surfaceContainerLowest,
+                  ),
                 ),
               ),
             ],
@@ -131,10 +140,7 @@ class _BillsListPageState extends State<BillsListPage>
         Expanded(
           child: TabBarView(
             controller: _tabController,
-            children: [
-              _buildBillsList(),
-              _buildCategoriesList(),
-            ],
+            children: [_buildBillsList(), _buildCategoriesList()],
           ),
         ),
       ],
@@ -167,8 +173,10 @@ class _BillsListPageState extends State<BillsListPage>
         labelColor: AppColors.onSurface,
         unselectedLabelColor: AppColors.onSurfaceVariant,
         labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        unselectedLabelStyle:
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
         labelPadding: EdgeInsets.zero,
         tabs: const [
           Tab(height: 34, child: Text('Tagihan')),
@@ -188,8 +196,11 @@ class _BillsListPageState extends State<BillsListPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.receipt_long_outlined,
-                size: 48, color: AppColors.outlineVariant),
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 48,
+              color: AppColors.outlineVariant,
+            ),
             const SizedBox(height: 12),
             Text(
               'Belum ada tagihan',
@@ -231,8 +242,18 @@ class _BillsListPageState extends State<BillsListPage>
 
   Widget _buildBillCard(BillModel bill) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = bill.jatuhTempo;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -268,7 +289,11 @@ class _BillsListPageState extends State<BillsListPage>
             child: Center(
               child: bill.emoji.isNotEmpty
                   ? Text(bill.emoji, style: const TextStyle(fontSize: 20))
-                  : Icon(Icons.receipt_long_outlined, size: 22, color: bill.color),
+                  : Icon(
+                      Icons.receipt_long_outlined,
+                      size: 22,
+                      color: bill.color,
+                    ),
             ),
           ),
           const SizedBox(width: 12),
@@ -299,7 +324,10 @@ class _BillsListPageState extends State<BillsListPage>
                 const SizedBox(height: 6),
                 // Pengulangan chip
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(5),
@@ -307,7 +335,11 @@ class _BillsListPageState extends State<BillsListPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.repeat_rounded, size: 11, color: AppColors.onSurfaceVariant),
+                      Icon(
+                        Icons.repeat_rounded,
+                        size: 11,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         pengulanganLabel,
@@ -376,8 +408,18 @@ class _BillsListPageState extends State<BillsListPage>
 
   void _showBillDetail(BillModel bill) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = bill.jatuhTempo;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -431,10 +473,15 @@ class _BillsListPageState extends State<BillsListPage>
                       ),
                       child: Center(
                         child: bill.emoji.isNotEmpty
-                            ? Text(bill.emoji,
-                                style: const TextStyle(fontSize: 20))
-                            : Icon(Icons.receipt_long_outlined,
-                                size: 22, color: bill.color),
+                            ? Text(
+                                bill.emoji,
+                                style: const TextStyle(fontSize: 20),
+                              )
+                            : Icon(
+                                Icons.receipt_long_outlined,
+                                size: 22,
+                                color: bill.color,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -492,7 +539,8 @@ class _BillsListPageState extends State<BillsListPage>
                     _buildDetailChip(bill.metodePembayaran),
                     _buildDetailChip(pengulanganLabel),
                     _buildDetailChip(
-                        bill.status == 'lunas' ? 'Lunas' : 'Belum Dibayar'),
+                      bill.status == 'lunas' ? 'Lunas' : 'Belum Dibayar',
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -522,8 +570,10 @@ class _BillsListPageState extends State<BillsListPage>
                           Navigator.pop(ctx);
                           _confirmDeleteBill(bill);
                         },
-                        icon:
-                            const Icon(Icons.delete_outline_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                        ),
                         label: const Text('Hapus'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.error,
@@ -561,9 +611,9 @@ class _BillsListPageState extends State<BillsListPage>
   }
 
   void _navigateToEdit(BillModel bill) async {
-    final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => EditBillPage(bill: bill)),
-    );
+    final result = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => EditBillPage(bill: bill)));
     if (result == true) {
       _loadBills();
     }
@@ -604,8 +654,9 @@ class _BillsListPageState extends State<BillsListPage>
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         } else {
@@ -618,8 +669,9 @@ class _BillsListPageState extends State<BillsListPage>
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         }
@@ -750,8 +802,10 @@ class _BillsListPageState extends State<BillsListPage>
                 ),
                 const SizedBox(height: 16),
                 ListTile(
-                  leading:
-                      Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.error,
+                  ),
                   title: Text(
                     'Hapus Kategori',
                     style: TextStyle(
@@ -809,8 +863,9 @@ class _BillsListPageState extends State<BillsListPage>
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         } else {
@@ -823,8 +878,9 @@ class _BillsListPageState extends State<BillsListPage>
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         }
@@ -840,9 +896,24 @@ class _BillsListPageState extends State<BillsListPage>
     String selectedColor = '';
 
     const colors = [
-      '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e',
-      '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1',
-      '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#78716c',
+      '#ef4444',
+      '#f97316',
+      '#f59e0b',
+      '#eab308',
+      '#84cc16',
+      '#22c55e',
+      '#10b981',
+      '#14b8a6',
+      '#06b6d4',
+      '#0ea5e9',
+      '#3b82f6',
+      '#6366f1',
+      '#8b5cf6',
+      '#a855f7',
+      '#d946ef',
+      '#ec4899',
+      '#f43f5e',
+      '#78716c',
     ];
 
     showModalBottomSheet(
@@ -895,15 +966,17 @@ class _BillsListPageState extends State<BillsListPage>
                       // Emoji + Color picker
                       GestureDetector(
                         onTap: () {
-                          final emojiCtrl =
-                              TextEditingController(text: selectedEmoji);
+                          final emojiCtrl = TextEditingController(
+                            text: selectedEmoji,
+                          );
                           showModalBottomSheet(
                             context: ctx,
                             isScrollControlled: true,
                             backgroundColor: AppColors.surfaceContainerLowest,
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(16)),
+                                top: Radius.circular(16),
+                              ),
                             ),
                             builder: (pickerCtx) {
                               String tempColor = selectedColor;
@@ -915,10 +988,10 @@ class _BillsListPageState extends State<BillsListPage>
                                       right: 20,
                                       top: 12,
                                       bottom:
-                                          MediaQuery.of(pickerCtx)
-                                                  .viewInsets
-                                                  .bottom +
-                                              24,
+                                          MediaQuery.of(
+                                            pickerCtx,
+                                          ).viewInsets.bottom +
+                                          24,
                                     ),
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
@@ -928,8 +1001,9 @@ class _BillsListPageState extends State<BillsListPage>
                                           height: 4,
                                           decoration: BoxDecoration(
                                             color: AppColors.outlineVariant,
-                                            borderRadius:
-                                                BorderRadius.circular(2),
+                                            borderRadius: BorderRadius.circular(
+                                              2,
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(height: 16),
@@ -946,23 +1020,22 @@ class _BillsListPageState extends State<BillsListPage>
                                           controller: emojiCtrl,
                                           autofocus: true,
                                           textAlign: TextAlign.center,
-                                          style:
-                                              const TextStyle(fontSize: 32),
+                                          style: const TextStyle(fontSize: 32),
                                           maxLength: 2,
                                           decoration: InputDecoration(
                                             hintText: '?',
                                             hintStyle: TextStyle(
                                               fontSize: 32,
-                                              color:
-                                                  AppColors.outlineVariant,
+                                              color: AppColors.outlineVariant,
                                             ),
                                             counterText: '',
                                             filled: true,
-                                            fillColor: AppColors
-                                                .surfaceContainerLow,
+                                            fillColor:
+                                                AppColors.surfaceContainerLow,
                                             contentPadding:
                                                 const EdgeInsets.symmetric(
-                                                    vertical: 16),
+                                                  vertical: 16,
+                                                ),
                                             border: OutlineInputBorder(
                                               borderRadius:
                                                   BorderRadius.circular(12),
@@ -975,42 +1048,44 @@ class _BillsListPageState extends State<BillsListPage>
                                           spacing: 10,
                                           runSpacing: 10,
                                           children: colors.map((c) {
-                                            final hex =
-                                                c.replaceFirst('#', '');
-                                            final color = Color(int.parse(
-                                                'FF$hex',
-                                                radix: 16));
-                                            final isSelected =
-                                                c == tempColor;
+                                            final hex = c.replaceFirst('#', '');
+                                            final color = Color(
+                                              int.parse('FF$hex', radix: 16),
+                                            );
+                                            final isSelected = c == tempColor;
                                             return GestureDetector(
                                               onTap: () {
                                                 setPickerState(
-                                                    () => tempColor = c);
+                                                  () => tempColor = c,
+                                                );
                                               },
                                               child: Container(
                                                 width: 34,
                                                 height: 34,
                                                 decoration: BoxDecoration(
                                                   color: color.withValues(
-                                                      alpha: 0.4),
+                                                    alpha: 0.4,
+                                                  ),
                                                   borderRadius:
-                                                      BorderRadius.circular(
-                                                          17),
+                                                      BorderRadius.circular(17),
                                                   border: isSelected
                                                       ? Border.all(
                                                           color: AppColors
                                                               .onSurface,
-                                                          width: 2.5)
+                                                          width: 2.5,
+                                                        )
                                                       : Border.all(
                                                           color: color,
-                                                          width: 1.5),
+                                                          width: 1.5,
+                                                        ),
                                                 ),
                                                 child: isSelected
                                                     ? Icon(
                                                         Icons.check_rounded,
                                                         size: 16,
-                                                        color: AppColors
-                                                            .onSurface)
+                                                        color:
+                                                            AppColors.onSurface,
+                                                      )
                                                     : null,
                                               ),
                                             );
@@ -1022,35 +1097,32 @@ class _BillsListPageState extends State<BillsListPage>
                                           child: ElevatedButton(
                                             onPressed: () {
                                               setSheetState(() {
-                                                selectedEmoji =
-                                                    emojiCtrl.text;
+                                                selectedEmoji = emojiCtrl.text;
                                                 selectedColor = tempColor;
                                               });
                                               Navigator.pop(pickerCtx);
                                             },
-                                            style:
-                                                ElevatedButton.styleFrom(
+                                            style: ElevatedButton.styleFrom(
                                               backgroundColor:
                                                   AppColors.onSurface,
                                               foregroundColor: AppColors
                                                   .surfaceContainerLowest,
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                      vertical: 14),
-                                              shape:
-                                                  RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius
-                                                              .circular(
-                                                                  10)),
+                                                    vertical: 14,
+                                                  ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
                                               elevation: 0,
                                             ),
                                             child: const Text(
                                               'Selesai',
                                               style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight:
-                                                      FontWeight.w600),
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1064,7 +1136,9 @@ class _BillsListPageState extends State<BillsListPage>
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(12),
@@ -1077,14 +1151,12 @@ class _BillsListPageState extends State<BillsListPage>
                                 decoration: BoxDecoration(
                                   color:
                                       parsedColor?.withValues(alpha: 0.15) ??
-                                          AppColors.surfaceContainer,
+                                      AppColors.surfaceContainer,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Center(
                                   child: Text(
-                                    selectedEmoji.isEmpty
-                                        ? '?'
-                                        : selectedEmoji,
+                                    selectedEmoji.isEmpty ? '?' : selectedEmoji,
                                     style: const TextStyle(fontSize: 20),
                                   ),
                                 ),
@@ -1092,8 +1164,7 @@ class _BillsListPageState extends State<BillsListPage>
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  selectedEmoji.isEmpty &&
-                                          selectedColor.isEmpty
+                                  selectedEmoji.isEmpty && selectedColor.isEmpty
                                       ? 'Pilih emoji & warna'
                                       : [
                                           if (selectedEmoji.isNotEmpty)
@@ -1103,16 +1174,19 @@ class _BillsListPageState extends State<BillsListPage>
                                         ].join(' · '),
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: (selectedEmoji.isEmpty &&
+                                    color:
+                                        (selectedEmoji.isEmpty &&
                                             selectedColor.isEmpty)
                                         ? AppColors.outlineVariant
                                         : AppColors.onSurface,
                                   ),
                                 ),
                               ),
-                              Icon(Icons.edit_outlined,
-                                  size: 18,
-                                  color: AppColors.onSurfaceVariant),
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: AppColors.onSurfaceVariant,
+                              ),
                             ],
                           ),
                         ),
@@ -1122,15 +1196,21 @@ class _BillsListPageState extends State<BillsListPage>
                       TextFormField(
                         controller: namaController,
                         style: const TextStyle(
-                            fontSize: 15, color: AppColors.onSurface),
+                          fontSize: 15,
+                          color: AppColors.onSurface,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Nama kategori tagihan',
                           hintStyle: TextStyle(
-                              fontSize: 15, color: AppColors.outlineVariant),
+                            fontSize: 15,
+                            color: AppColors.outlineVariant,
+                          ),
                           filled: true,
                           fillColor: AppColors.surfaceContainerLow,
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 14),
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                             borderSide: BorderSide.none,
@@ -1146,15 +1226,21 @@ class _BillsListPageState extends State<BillsListPage>
                         controller: deskripsiController,
                         maxLines: 3,
                         style: const TextStyle(
-                            fontSize: 15, color: AppColors.onSurface),
+                          fontSize: 15,
+                          color: AppColors.onSurface,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Deskripsi dari kategori ini',
                           hintStyle: TextStyle(
-                              fontSize: 15, color: AppColors.outlineVariant),
+                            fontSize: 15,
+                            color: AppColors.outlineVariant,
+                          ),
                           filled: true,
                           fillColor: AppColors.surfaceContainerLow,
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 14),
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                             borderSide: BorderSide.none,
@@ -1173,15 +1259,15 @@ class _BillsListPageState extends State<BillsListPage>
                             if (formKey.currentState?.validate() ?? false) {
                               final result = await _categoryRepository
                                   .createTagihanCategory(
-                                nama: namaController.text,
-                                deskripsi: deskripsiController.text,
-                                emoji: selectedEmoji.isEmpty
-                                    ? null
-                                    : selectedEmoji,
-                                warna: selectedColor.isEmpty
-                                    ? null
-                                    : selectedColor,
-                              );
+                                    nama: namaController.text,
+                                    deskripsi: deskripsiController.text,
+                                    emoji: selectedEmoji.isEmpty
+                                        ? null
+                                        : selectedEmoji,
+                                    warna: selectedColor.isEmpty
+                                        ? null
+                                        : selectedColor,
+                                  );
                               if (mounted) {
                                 Navigator.pop(ctx);
                                 if (result != null) {
@@ -1192,13 +1278,16 @@ class _BillsListPageState extends State<BillsListPage>
                                     style: ToastificationStyle.flat,
                                     title: const Text('Berhasil'),
                                     description: const Text(
-                                        'Kategori berhasil ditambahkan'),
+                                      'Kategori berhasil ditambahkan',
+                                    ),
                                     alignment: Alignment.topCenter,
-                                    autoCloseDuration:
-                                        const Duration(seconds: 3),
+                                    autoCloseDuration: const Duration(
+                                      seconds: 3,
+                                    ),
                                     borderRadius: BorderRadius.circular(12.0),
                                     closeButton: const ToastCloseButton(
-                                        showType: CloseButtonShowType.none),
+                                      showType: CloseButtonShowType.none,
+                                    ),
                                     dragToClose: true,
                                   );
                                 } else {
@@ -1210,8 +1299,7 @@ class _BillsListPageState extends State<BillsListPage>
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.onPrimary,
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 16),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1220,7 +1308,9 @@ class _BillsListPageState extends State<BillsListPage>
                           child: const Text(
                             'Simpan',
                             style: TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w600),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

@@ -19,10 +19,28 @@ class _BillsPageState extends State<BillsPage> {
   final BillRepository _billRepository = BillRepository();
   bool _isCalendarMode = false;
   List<BillModel> _bills = [];
+  String _filter = 'bulan_ini';
+  int _refreshKey = 0;
 
+  final _filters = {
+    'semua': 'Semua',
+    'minggu_ini': 'Minggu Ini',
+    'bulan_ini': 'Bulan Ini',
+    'tahun_ini': 'Tahun Ini',
+  };
   static const _months = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
   ];
 
   @override
@@ -38,7 +56,10 @@ class _BillsPageState extends State<BillsPage> {
     int lastPage = 1;
 
     do {
-      final response = await _billRepository.getBills(page: page);
+      final response = await _billRepository.getBills(
+        page: page,
+        periode: _filter,
+      );
       allBills.addAll(response.bills);
       lastPage = response.lastPage;
       page++;
@@ -78,12 +99,14 @@ class _BillsPageState extends State<BillsPage> {
 
       if (bill.isSekali) {
         // Always show on jatuh_tempo date
-        _eventController.add(CalendarEventData(
-          title: '${isOverdue ? "! " : ""}${bill.nama}',
-          date: jatuhTempoDate,
-          event: 'Rp${_formatNum(bill.nominal.toInt())}',
-          color: isOverdue ? const Color(0xFFE53935) : bill.color,
-        ));
+        _eventController.add(
+          CalendarEventData(
+            title: '${isOverdue ? "! " : ""}${bill.nama}',
+            date: jatuhTempoDate,
+            event: 'Rp${_formatNum(bill.nominal.toInt())}',
+            color: isOverdue ? const Color(0xFFE53935) : bill.color,
+          ),
+        );
       } else if (bill.isBulanan) {
         // Start from jatuh_tempo day in the earliest relevant month
         // Go back up to 12 months from now to catch past overdue ones
@@ -97,12 +120,14 @@ class _BillsPageState extends State<BillsPage> {
           if (created == null ||
               !current.isBefore(DateTime(created.year, created.month, 1))) {
             final isOverdue = current.isBefore(today);
-            _eventController.add(CalendarEventData(
-              title: '${isOverdue ? "! " : ""}${bill.nama}',
-              date: current,
-              event: 'Rp${_formatNum(bill.nominal.toInt())}',
-              color: isOverdue ? const Color(0xFFE53935) : bill.color,
-            ));
+            _eventController.add(
+              CalendarEventData(
+                title: '${isOverdue ? "! " : ""}${bill.nama}',
+                date: current,
+                event: 'Rp${_formatNum(bill.nominal.toInt())}',
+                color: isOverdue ? const Color(0xFFE53935) : bill.color,
+              ),
+            );
           }
           current = DateTime(current.year, current.month + 1, day);
         }
@@ -117,12 +142,14 @@ class _BillsPageState extends State<BillsPage> {
           if (created == null ||
               !current.isBefore(DateTime(created.year, created.month, 1))) {
             final isOverdue = current.isBefore(today);
-            _eventController.add(CalendarEventData(
-              title: '${isOverdue ? "! " : ""}${bill.nama}',
-              date: current,
-              event: 'Rp${_formatNum(bill.nominal.toInt())}',
-              color: isOverdue ? const Color(0xFFE53935) : bill.color,
-            ));
+            _eventController.add(
+              CalendarEventData(
+                title: '${isOverdue ? "! " : ""}${bill.nama}',
+                date: current,
+                event: 'Rp${_formatNum(bill.nominal.toInt())}',
+                color: isOverdue ? const Color(0xFFE53935) : bill.color,
+              ),
+            );
           }
           current = DateTime(current.year + 1, jatuhTempo.month, day);
         }
@@ -218,12 +245,18 @@ class _BillsPageState extends State<BillsPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
-                        child: matchingBill != null &&
+                        child:
+                            matchingBill != null &&
                                 matchingBill.emoji.isNotEmpty
-                            ? Text(matchingBill.emoji,
-                                style: const TextStyle(fontSize: 20))
-                            : Icon(Icons.receipt_long_outlined,
-                                color: event.color, size: 22),
+                            ? Text(
+                                matchingBill.emoji,
+                                style: const TextStyle(fontSize: 20),
+                              )
+                            : Icon(
+                                Icons.receipt_long_outlined,
+                                color: event.color,
+                                size: 22,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -270,17 +303,21 @@ class _BillsPageState extends State<BillsPage> {
                     if (isOverdue)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFE53935).withValues(alpha: 0.1),
+                          color: const Color(0xFFE53935).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.warning_amber_rounded,
-                                size: 13, color: const Color(0xFFE53935)),
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 13,
+                              color: const Color(0xFFE53935),
+                            ),
                             const SizedBox(width: 5),
                             Text(
                               'Telat',
@@ -295,7 +332,9 @@ class _BillsPageState extends State<BillsPage> {
                       ),
                     if (jatuhTempoStr.isNotEmpty)
                       _buildIconChip(
-                          Icons.calendar_today_outlined, jatuhTempoStr),
+                        Icons.calendar_today_outlined,
+                        jatuhTempoStr,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -310,15 +349,15 @@ class _BillsPageState extends State<BillsPage> {
                           _markBillAsLunas(matchingBill);
                         }
                       },
-                      icon:
-                          const Icon(Icons.check_circle_outline, size: 18),
+                      icon: const Icon(Icons.check_circle_outline, size: 18),
                       label: const Text('Tandai Lunas'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2E7D32),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         elevation: 0,
                       ),
                     ),
@@ -332,6 +371,81 @@ class _BillsPageState extends State<BillsPage> {
     );
   }
 
+  Widget _buildFilterChip() {
+    return GestureDetector(
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          builder: (ctx) {
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ..._filters.entries.map(
+                    (e) => ListTile(
+                      title: Text(e.value),
+                      trailing: _filter == e.key
+                          ? Icon(Icons.check_rounded, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _filter = e.key;
+                          _refreshKey++; // Menaikkan key otomatis memicu reload API di child page
+                        });
+                        _loadBillsForCalendar();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _filters[_filter] ?? 'Bulan Ini',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildIconChip(IconData icon, String label) {
     return Container(
@@ -371,8 +485,9 @@ class _BillsPageState extends State<BillsPage> {
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 3),
           borderRadius: BorderRadius.circular(12.0),
-          closeButton:
-              const ToastCloseButton(showType: CloseButtonShowType.none),
+          closeButton: const ToastCloseButton(
+            showType: CloseButtonShowType.none,
+          ),
           dragToClose: true,
         );
         _loadBillsForCalendar();
@@ -386,8 +501,9 @@ class _BillsPageState extends State<BillsPage> {
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 3),
           borderRadius: BorderRadius.circular(12.0),
-          closeButton:
-              const ToastCloseButton(showType: CloseButtonShowType.none),
+          closeButton: const ToastCloseButton(
+            showType: CloseButtonShowType.none,
+          ),
           dragToClose: true,
         );
       }
@@ -424,8 +540,10 @@ class _BillsPageState extends State<BillsPage> {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  CrossAxisAlignment.center, // Ubah ke center agar sejajar
               children: [
+                // Sisi Kiri: Judul Halaman
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -448,45 +566,56 @@ class _BillsPageState extends State<BillsPage> {
                     ),
                   ],
                 ),
-                // Toggle calendar/list
-                GestureDetector(
-                  onTap: () {
-                    setState(() => _isCalendarMode = !_isCalendarMode);
-                    if (_isCalendarMode) {
-                      // Re-populate events when switching to calendar
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) _populateCalendarEvents();
-                      });
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _isCalendarMode
-                              ? Icons.view_list_rounded
-                              : Icons.calendar_month_rounded,
-                          size: 16,
-                          color: AppColors.onSurfaceVariant,
+
+                // Sisi Kanan: Filter Chip & Toggle Mode Berdampingan
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildFilterChip(),
+                    const SizedBox(width: 8), // Jarak antar tombol di kanan
+                    // Toggle calendar/list
+                    GestureDetector(
+                      onTap: () {
+                        setState(() => _isCalendarMode = !_isCalendarMode);
+                        if (_isCalendarMode) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _populateCalendarEvents();
+                          });
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          _isCalendarMode ? 'List' : 'Kalender',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isCalendarMode
+                                  ? Icons.view_list_rounded
+                                  : Icons.calendar_month_rounded,
+                              size: 16,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _isCalendarMode ? 'List' : 'Kalender',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -497,6 +626,9 @@ class _BillsPageState extends State<BillsPage> {
             child: _isCalendarMode
                 ? _buildCalendarView()
                 : BillsListPage(
+                    // Gunakan ValueKey + string filter agar BillsListPage otomatis rebuild & refetch saat filter diganti
+                    key: ValueKey('bills_list_${_filter}_$_refreshKey'),
+                    periode: _filter,
                     onAddBill: () => _showAddBillSheet(DateTime.now()),
                   ),
           ),
@@ -554,8 +686,8 @@ class _BillsPageState extends State<BillsPage> {
                         color: isToday
                             ? AppColors.onSurface
                             : isInMonth
-                                ? AppColors.onSurface
-                                : AppColors.onSurfaceVariant.withValues(alpha: 0.4),
+                            ? AppColors.onSurface
+                            : AppColors.onSurfaceVariant.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -571,9 +703,13 @@ class _BillsPageState extends State<BillsPage> {
                             onTap: () => _onEventTap(e, date),
                             child: Container(
                               margin: const EdgeInsets.symmetric(
-                                  vertical: 1, horizontal: 1),
+                                vertical: 1,
+                                horizontal: 1,
+                              ),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 3, vertical: 1),
+                                horizontal: 3,
+                                vertical: 1,
+                              ),
                               decoration: BoxDecoration(
                                 color: e.color,
                                 borderRadius: BorderRadius.circular(3),

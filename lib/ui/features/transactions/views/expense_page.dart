@@ -6,7 +6,8 @@ import '../../../core/theme/app_colors.dart';
 import 'edit_expense_page.dart';
 
 class ExpensePage extends StatefulWidget {
-  const ExpensePage({super.key});
+  final String periode;
+  const ExpensePage({super.key, required this.periode});
 
   @override
   State<ExpensePage> createState() => _ExpensePageState();
@@ -21,6 +22,16 @@ class _ExpensePageState extends State<ExpensePage> {
   bool _isLoadingMore = false;
   int _currentPage = 1;
   int _lastPage = 1;
+
+  String _filter = 'bulan_ini';
+
+  final _filters = {
+    'hari_ini': 'Hari Ini',
+    '7_hari': '7 Hari',
+    '30_hari': '30 Hari',
+    'bulan_ini': 'Bulan Ini',
+    'tahun_ini': 'Tahun Ini',
+  };
 
   @override
   void initState() {
@@ -44,7 +55,11 @@ class _ExpensePageState extends State<ExpensePage> {
 
   Future<void> _loadExpenses() async {
     setState(() => _isLoading = true);
-    final response = await _repository.getExpenses(page: 1);
+    final response = await _repository.getExpenses(
+      page: 1,
+      periode: widget.periode,
+      limit: 10,
+    );
     if (mounted) {
       setState(() {
         _expenses = response.expenses;
@@ -59,7 +74,11 @@ class _ExpensePageState extends State<ExpensePage> {
     if (_isLoadingMore || _currentPage >= _lastPage) return;
 
     setState(() => _isLoadingMore = true);
-    final response = await _repository.getExpenses(page: _currentPage + 1);
+    final response = await _repository.getExpenses(
+      page: _currentPage + 1,
+      limit: 10,
+      periode: widget.periode,
+    );
     if (mounted) {
       setState(() {
         _expenses.addAll(response.expenses);
@@ -81,8 +100,11 @@ class _ExpensePageState extends State<ExpensePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.receipt_long_outlined,
-                size: 48, color: AppColors.outlineVariant),
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 48,
+              color: AppColors.outlineVariant,
+            ),
             const SizedBox(height: 12),
             Text(
               'Belum ada pengeluaran',
@@ -124,8 +146,18 @@ class _ExpensePageState extends State<ExpensePage> {
 
   void _showExpenseDetail(ExpenseModel expense) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = expense.tanggalPengeluaran;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -171,7 +203,11 @@ class _ExpensePageState extends State<ExpensePage> {
                       child: Center(
                         child: emoji != null && emoji.isNotEmpty
                             ? Text(emoji, style: const TextStyle(fontSize: 20))
-                            : Icon(Icons.receipt_outlined, size: 22, color: color),
+                            : Icon(
+                                Icons.receipt_outlined,
+                                size: 22,
+                                color: color,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -259,7 +295,10 @@ class _ExpensePageState extends State<ExpensePage> {
                           Navigator.pop(ctx);
                           _confirmDelete(expense);
                         },
-                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                        ),
                         label: const Text('Hapus'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.error,
@@ -275,6 +314,79 @@ class _ExpensePageState extends State<ExpensePage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFilterChip() {
+    return GestureDetector(
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          builder: (ctx) {
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ..._filters.entries.map(
+                    (e) => ListTile(
+                      title: Text(e.value),
+                      trailing: _filter == e.key
+                          ? Icon(Icons.check_rounded, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _filter = e.key);
+                        _loadExpenses();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _filters[_filter] ?? 'Bulan Ini',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -298,9 +410,7 @@ class _ExpensePageState extends State<ExpensePage> {
 
   void _navigateToEdit(ExpenseModel expense) async {
     final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => EditExpensePage(expense: expense),
-      ),
+      MaterialPageRoute(builder: (_) => EditExpensePage(expense: expense)),
     );
     if (result == true) {
       _loadExpenses();
@@ -342,8 +452,9 @@ class _ExpensePageState extends State<ExpensePage> {
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         } else {
@@ -356,8 +467,9 @@ class _ExpensePageState extends State<ExpensePage> {
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         }
@@ -367,8 +479,18 @@ class _ExpensePageState extends State<ExpensePage> {
 
   Widget _buildExpenseCard(ExpenseModel expense) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = expense.tanggalPengeluaran;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -381,9 +503,7 @@ class _ExpensePageState extends State<ExpensePage> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.onSurface.withValues(alpha: 0.04),
-        ),
+        border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
       ),
       child: Row(
         children: [

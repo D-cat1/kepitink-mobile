@@ -77,14 +77,19 @@ class ApiClient {
   }
 
   /// DELETE request with auth
-  Future<http.Response> deleteAuthenticated(String path) async {
+  Future<http.Response> deleteAuthenticated(String path,
+      {Map<String, dynamic>? body}) async {
     final token = await _tokenStorage.getToken();
     if (token == null) {
       return http.Response('{"error": "No token"}', 401);
     }
 
     final url = Uri.parse('$_baseUrl$path');
-    return await _httpClient.delete(url, headers: _headers(token: token));
+    return await _httpClient.delete(
+      url,
+      headers: _headers(token: token),
+      body: body != null ? jsonEncode(body) : null,
+    );
   }
 
   /// PUT request with auth

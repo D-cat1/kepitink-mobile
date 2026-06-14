@@ -16,6 +16,15 @@ class _TransactionsPageState extends State<TransactionsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   int _refreshKey = 0;
+  String _filter = 'bulan_ini';
+
+  final _filters = {
+    'semua': 'Semua',
+    'minggu_ini': 'Minggu Ini',
+    'bulan_ini': 'Bulan Ini',
+
+    'tahun_ini': 'Tahun Ini',
+  };
 
   @override
   void initState() {
@@ -39,7 +48,7 @@ class _TransactionsPageState extends State<TransactionsPage>
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,7 +72,20 @@ class _TransactionsPageState extends State<TransactionsPage>
                   ),
                 ],
               ),
-              if (_tabController.index != 2) _buildAddButton(),
+
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Filter chip hanya muncul jika bukan di tab Kategori (index 2)
+                  if (_tabController.index != 2) ...[
+                    _buildFilterChip(),
+                    const SizedBox(
+                      width: 8,
+                    ), // Jarak antara filter chip dan button tambah
+                  ],
+                  if (_tabController.index != 2) _buildAddButton(),
+                ],
+              ),
             ],
           ),
         ),
@@ -79,13 +101,94 @@ class _TransactionsPageState extends State<TransactionsPage>
           child: TabBarView(
             controller: _tabController,
             children: [
-              ExpensePage(key: ValueKey('expense_$_refreshKey')),
-              IncomePage(key: ValueKey('income_$_refreshKey')),
+              ExpensePage(
+                key: ValueKey('expense_${_filter}_$_refreshKey'),
+                periode: _filter,
+              ),
+              IncomePage(
+                key: ValueKey('income_${_filter}_$_refreshKey'),
+                periode: _filter,
+              ),
               const CategoriesPage(),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildFilterChip() {
+    return GestureDetector(
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          builder: (ctx) {
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ..._filters.entries.map(
+                    (e) => ListTile(
+                      title: Text(e.value),
+                      trailing: _filter == e.key
+                          ? Icon(Icons.check_rounded, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _filter = e.key;
+                          _refreshKey++; // Menaikkan key otomatis memicu reload API di child page
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _filters[_filter] ?? 'Bulan Ini',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -108,7 +211,11 @@ class _TransactionsPageState extends State<TransactionsPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 16, color: AppColors.surfaceContainerLowest),
+            Icon(
+              Icons.add_rounded,
+              size: 16,
+              color: AppColors.surfaceContainerLowest,
+            ),
             const SizedBox(width: 4),
             Text(
               'Baru',
@@ -150,7 +257,10 @@ class _TransactionsPageState extends State<TransactionsPage>
         labelColor: AppColors.onSurface,
         unselectedLabelColor: AppColors.onSurfaceVariant,
         labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
         labelPadding: EdgeInsets.zero,
         tabs: const [
           Tab(height: 34, child: Text('Pengeluaran')),

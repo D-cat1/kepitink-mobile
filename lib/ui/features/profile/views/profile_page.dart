@@ -3,6 +3,8 @@ import '../../../../data/models/user_model.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/views/login_page.dart';
+import '../../notifikasi/views/notifikasi_page.dart';
+import '../../pertemanan/views/pertemanan_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final UserModel? user;
@@ -92,7 +94,26 @@ class _ProfilePageState extends State<ProfilePage> {
             _buildMenuItem(
               icon: Icons.notifications_active_outlined,
               label: 'Notifikasi',
-              onTap: () {},
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotifikasiPage(),
+                  ),
+                );
+              },
+            ),
+            _buildMenuItem(
+              icon: Icons.people_outline_rounded,
+              label: 'Pertemanan',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PertemananPage(),
+                  ),
+                );
+              },
             ),
             _buildMenuItem(
               icon: Icons.language_outlined,

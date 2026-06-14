@@ -6,7 +6,8 @@ import '../../../core/theme/app_colors.dart';
 import 'edit_income_page.dart';
 
 class IncomePage extends StatefulWidget {
-  const IncomePage({super.key});
+  final String periode;
+  const IncomePage({super.key, required this.periode});
 
   @override
   State<IncomePage> createState() => _IncomePageState();
@@ -44,7 +45,10 @@ class _IncomePageState extends State<IncomePage> {
 
   Future<void> _loadIncomes() async {
     setState(() => _isLoading = true);
-    final response = await _repository.getIncomes(page: 1);
+    final response = await _repository.getIncomes(
+      page: 1,
+      periode: widget.periode,
+    );
     if (mounted) {
       setState(() {
         _incomes = response.incomes;
@@ -81,8 +85,11 @@ class _IncomePageState extends State<IncomePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.account_balance_outlined,
-                size: 48, color: AppColors.outlineVariant),
+            Icon(
+              Icons.account_balance_outlined,
+              size: 48,
+              color: AppColors.outlineVariant,
+            ),
             const SizedBox(height: 12),
             Text(
               'Belum ada pemasukan',
@@ -124,8 +131,18 @@ class _IncomePageState extends State<IncomePage> {
 
   Widget _buildIncomeCard(IncomeModel income) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = income.tanggal;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -135,9 +152,7 @@ class _IncomePageState extends State<IncomePage> {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.onSurface.withValues(alpha: 0.04),
-        ),
+        border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
       ),
       child: Row(
         children: [
@@ -226,8 +241,18 @@ class _IncomePageState extends State<IncomePage> {
 
   void _showIncomeDetail(IncomeModel income) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final date = income.tanggal;
     final dateStr = '${date.day} ${months[date.month - 1]} ${date.year}';
@@ -268,8 +293,10 @@ class _IncomePageState extends State<IncomePage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
-                        child:
-                            Text(income.emoji, style: const TextStyle(fontSize: 20)),
+                        child: Text(
+                          income.emoji,
+                          style: const TextStyle(fontSize: 20),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -308,7 +335,8 @@ class _IncomePageState extends State<IncomePage> {
                 ),
                 const SizedBox(height: 16),
                 // Description
-                if (income.deskripsi != null && income.deskripsi!.isNotEmpty) ...[
+                if (income.deskripsi != null &&
+                    income.deskripsi!.isNotEmpty) ...[
                   Text(
                     income.deskripsi!,
                     style: TextStyle(
@@ -355,7 +383,10 @@ class _IncomePageState extends State<IncomePage> {
                           Navigator.pop(ctx);
                           _confirmDelete(income);
                         },
-                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                        ),
                         label: const Text('Hapus'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.error,
@@ -394,9 +425,7 @@ class _IncomePageState extends State<IncomePage> {
 
   void _navigateToEdit(IncomeModel income) async {
     final result = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => EditIncomePage(income: income),
-      ),
+      MaterialPageRoute(builder: (_) => EditIncomePage(income: income)),
     );
     if (result == true) {
       _loadIncomes();
@@ -438,8 +467,9 @@ class _IncomePageState extends State<IncomePage> {
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         } else {
@@ -452,8 +482,9 @@ class _IncomePageState extends State<IncomePage> {
             alignment: Alignment.topCenter,
             autoCloseDuration: const Duration(seconds: 3),
             borderRadius: BorderRadius.circular(12.0),
-            closeButton:
-                const ToastCloseButton(showType: CloseButtonShowType.none),
+            closeButton: const ToastCloseButton(
+              showType: CloseButtonShowType.none,
+            ),
             dragToClose: true,
           );
         }

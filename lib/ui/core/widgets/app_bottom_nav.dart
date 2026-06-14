@@ -15,50 +15,77 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.outlineVariant.withValues(alpha: 0.1),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Icons.dashboard_outlined,
-                activeIcon: Icons.dashboard,
-                label: 'Beranda',
-                isActive: currentIndex == 0,
-                onTap: () => onTap(0),
-              ),
-              _NavItem(
-                icon: Icons.receipt_long_outlined,
-                activeIcon: Icons.receipt_long,
-                label: 'Transaksi',
-                isActive: currentIndex == 1,
-                onTap: () => onTap(1),
-              ),
-              _NavItem(
-                icon: Icons.calendar_today_outlined,
-                activeIcon: Icons.calendar_today,
-                label: 'Tagihan',
-                isActive: currentIndex == 2,
-                onTap: () => onTap(2),
-              ),
-              _NavItemAvatar(
-                initial: userInitial ?? '?',
-                label: 'Profil Saya',
-                isActive: currentIndex == 3,
-                onTap: () => onTap(3),
+    // 1. SafeArea dipindahkan ke paling luar agar padding bawah melayang dengan aman
+    return SafeArea(
+      child: Padding(
+        // 2. Berikan padding kiri, kanan, dan bawah agar nav bar melayang
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            // 3. Membuat semua sudut kontainer menjadi rounded
+            borderRadius: BorderRadius.circular(24),
+            // 4. Tambahkan shadow lembut agar efek melayangnya lebih terasa
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: 0.1,
+                ), // Warna bayangan (tipis/soft)
+                blurRadius: 10, // Seberapa buram bayangannya
+                spreadRadius: 2, // Seberapa luas bayangannya menyebar
+                offset: const Offset(
+                  0,
+                  4,
+                ), // Posisi bayangan (x: kanan/kiri, y: bawah/atas)
               ),
             ],
+            border: Border.all(
+              color: AppColors.outlineVariant.withValues(alpha: 0.1),
+            ),
+          ),
+          child: Padding(
+            // Diperkecil sedikit padding-nya agar pas dengan bentuk melayang
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _NavItem(
+                  icon: Icons.dashboard_outlined,
+                  activeIcon: Icons.dashboard,
+                  label: 'Beranda',
+                  isActive: currentIndex == 0,
+                  onTap: () => onTap(0),
+                ),
+                _NavItem(
+                  icon: Icons.swap_horiz_outlined,
+                  activeIcon: Icons.swap_horiz,
+                  label: 'Transaksi',
+                  isActive: currentIndex == 1,
+                  onTap: () => onTap(1),
+                ),
+                _NavItem(
+                  icon: Icons.receipt_long_outlined,
+                  activeIcon: Icons.receipt_long,
+                  label: 'Hutang',
+                  isActive: currentIndex == 4,
+                  onTap: () => onTap(4),
+                ),
+                _NavItem(
+                  icon: Icons.calendar_today_outlined,
+                  activeIcon: Icons.calendar_today,
+                  label: 'Tagihan',
+                  isActive: currentIndex == 2,
+                  onTap: () => onTap(2),
+                ),
+                _NavItemAvatar(
+                  initial: userInitial ?? '?',
+                  label:
+                      'Profil', // Diperpendek sedikit agar tidak memakan space
+                  isActive: currentIndex == 3,
+                  onTap: () => onTap(3),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -88,11 +115,9 @@ class _NavItem extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive
-              ? const Color(0xFFFFE488)
-              : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(100),
         ),
         child: Column(
@@ -101,19 +126,17 @@ class _NavItem extends StatelessWidget {
             Icon(
               isActive ? activeIcon : icon,
               size: 24,
-              color: isActive
-                  ? AppColors.onSurface
-                  : AppColors.onSurfaceVariant,
+              color: isActive ? AppColors.primary : AppColors.onSurfaceVariant,
             ),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                 height: 14 / 11,
                 color: isActive
-                    ? AppColors.onSurface
+                    ? AppColors.primary
                     : AppColors.onSurfaceVariant,
               ),
             ),
@@ -144,11 +167,9 @@ class _NavItemAvatar extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive
-              ? const Color(0xFFFFE488)
-              : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(100),
         ),
         child: Column(
@@ -159,7 +180,7 @@ class _NavItemAvatar extends StatelessWidget {
               height: 24,
               decoration: BoxDecoration(
                 color: isActive
-                    ? AppColors.onSurface
+                    ? AppColors.primary
                     : AppColors.onSurfaceVariant,
                 borderRadius: BorderRadius.circular(7),
               ),
@@ -179,10 +200,10 @@ class _NavItemAvatar extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w500,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                 height: 14 / 11,
                 color: isActive
-                    ? AppColors.onSurface
+                    ? AppColors.primary
                     : AppColors.onSurfaceVariant,
               ),
             ),

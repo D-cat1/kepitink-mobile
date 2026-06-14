@@ -6,12 +6,29 @@ class ExpenseRepository {
   final ApiClient _apiClient;
 
   ExpenseRepository({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient();
 
   /// Fetch pengeluaran with pagination
-  Future<ExpenseListResponse> getExpenses({int page = 1}) async {
-    final response =
-        await _apiClient.getAuthenticated('/pengeluaran?page=$page');
+  Future<ExpenseListResponse> getExpenses({
+    int page = 1,
+    String? periode,
+    int limit = 10,
+  }) async {
+    final queryParams = <String, String>{
+      'page': page.toString(),
+      'limit': limit.toString(),
+    };
+
+    // Jika periode dikirim (tidak null), masukkan ke dalam query params
+    if (periode != null && periode.isNotEmpty) {
+      queryParams['periode'] = periode;
+    }
+
+    final queryString = Uri(queryParameters: queryParams).query;
+
+    final response = await _apiClient.getAuthenticated(
+      '/pengeluaran?$queryString',
+    );
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
@@ -47,7 +64,10 @@ class ExpenseRepository {
 
   /// Update pengeluaran by id (PUT)
   Future<bool> updateExpense(int id, Map<String, dynamic> body) async {
-    final response = await _apiClient.putAuthenticated('/pengeluaran/$id', body: body);
+    final response = await _apiClient.putAuthenticated(
+      '/pengeluaran/$id',
+      body: body,
+    );
     return response.statusCode == 200;
   }
 }

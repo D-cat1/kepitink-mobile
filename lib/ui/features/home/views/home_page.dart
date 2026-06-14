@@ -4,12 +4,14 @@ import '../../../core/widgets/app_bottom_nav.dart';
 import '../../auth/views/login_page.dart';
 import '../../bills/views/bills_page.dart';
 import '../../dashboard/views/dashboard_page.dart';
+import '../../hutang/views/hutang_page.dart';
 import '../../profile/views/profile_page.dart';
 import '../../transactions/views/transactions_page.dart';
 import '../view_models/home_view_model.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final int initialTab;
+  const HomePage({super.key, this.initialTab = 0});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -17,11 +19,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _viewModel = HomeViewModel();
-  int _currentNavIndex = 0;
+  late int _currentNavIndex;
 
   @override
   void initState() {
     super.initState();
+    _currentNavIndex = widget.initialTab;
     _viewModel.addListener(_onViewModelChanged);
     _viewModel.loadProfile();
   }
@@ -75,6 +78,8 @@ class _HomePageState extends State<HomePage> {
         return const BillsPage();
       case 3:
         return ProfilePage(user: _viewModel.user);
+      case 4:
+        return const HutangPage();
       default:
         return _buildHomeContent();
     }

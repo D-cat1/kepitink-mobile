@@ -1,10 +1,13 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
 import '../../../../data/repositories/dashboard_repository.dart';
+import '../../../../data/repositories/notifikasi_repository.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../notifikasi/views/notifikasi_page.dart';
 
 class DashboardPage extends StatefulWidget {
   final String? userName;
@@ -16,10 +19,12 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   final _repository = DashboardRepository();
+  final _notifikasiRepository = NotifikasiRepository();
   Map<String, dynamic>? _data;
   bool _isLoading = true;
   bool _showCharts = false;
   String _filter = 'bulan_ini';
+  int _unreadCount = 0;
 
   final _filters = {
     'hari_ini': 'Hari Ini',
@@ -33,6 +38,17 @@ class _DashboardPageState extends State<DashboardPage> {
   void initState() {
     super.initState();
     _loadDashboard();
+    _loadUnreadCount();
+
+    // Auto-refresh badge saat ada notifikasi foreground
+    FirebaseMessaging.onMessage.listen((_) => _loadUnreadCount());
+  }
+
+  Future<void> _loadUnreadCount() async {
+    try {
+      final count = await _notifikasiRepository.getUnreadCount();
+      if (mounted) setState(() => _unreadCount = count);
+    } catch (_) {}
   }
 
   Future<void> _loadDashboard() async {
@@ -81,8 +97,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     Text(
                       'Halo, ${widget.userName ?? 'User'} 👋',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.onSurface,
                       ),
                     ),
@@ -96,31 +112,41 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ],
                 ),
-                _buildFilterChip(),
+                Row(
+                  children: [
+                    _buildFilterChip(),
+                    const SizedBox(width: 8),
+                    _buildNotificationBell(),
+                  ],
+                ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 30),
             // Saldo card
             _buildSaldoCard(),
             const SizedBox(height: 16),
             // Pemasukan & Pengeluaran row
             Row(
               children: [
-                Expanded(child: _buildStatCard(
-                  'Pemasukan',
-                  _parseDouble(_data!['total_pemasukan']),
-                  _data!['persentase_pemasukan']?.toDouble() ?? 0,
-                  const Color(0xFF2E7D32),
-                  Icons.trending_up_rounded,
-                )),
+                Expanded(
+                  child: _buildStatCard(
+                    'Pemasukan',
+                    _parseDouble(_data!['total_pemasukan']),
+                    _data!['persentase_pemasukan']?.toDouble() ?? 0,
+                    const Color(0xFF2E7D32),
+                    Icons.trending_up_rounded,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard(
-                  'Pengeluaran',
-                  _parseDouble(_data!['total_pengeluaran']),
-                  _data!['persentase_pengeluaran']?.toDouble() ?? 0,
-                  AppColors.primary,
-                  Icons.trending_down_rounded,
-                )),
+                Expanded(
+                  child: _buildStatCard(
+                    'Pengeluaran',
+                    _parseDouble(_data!['total_pengeluaran']),
+                    _data!['persentase_pengeluaran']?.toDouble() ?? 0,
+                    AppColors.primary,
+                    Icons.trending_down_rounded,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -145,6 +171,70 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  Widget _buildNotificationBell() {
+    return GestureDetector(
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const NotifikasiPage()),
+        );
+        // Refresh unread count saat kembali dari halaman notifikasi
+        _loadUnreadCount();
+      },
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.notifications_outlined,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
+            ),
+            if (_unreadCount > 0)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.surfaceContainerLowest,
+                      width: 1.5,
+                    ),
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 16,
+                    minHeight: 14,
+                  ),
+                  child: Text(
+                    _unreadCount > 99 ? '99+' : '$_unreadCount',
+                    style: const TextStyle(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.2,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFilterChip() {
     return GestureDetector(
       onTap: () {
@@ -160,20 +250,28 @@ class _DashboardPageState extends State<DashboardPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const SizedBox(height: 12),
-                  Container(width: 36, height: 4, decoration: BoxDecoration(
-                    color: AppColors.outlineVariant, borderRadius: BorderRadius.circular(2))),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  ..._filters.entries.map((e) => ListTile(
-                    title: Text(e.value),
-                    trailing: _filter == e.key
-                        ? Icon(Icons.check_rounded, color: AppColors.primary)
-                        : null,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      setState(() => _filter = e.key);
-                      _loadDashboard();
-                    },
-                  )),
+                  ..._filters.entries.map(
+                    (e) => ListTile(
+                      title: Text(e.value),
+                      trailing: _filter == e.key
+                          ? Icon(Icons.check_rounded, color: AppColors.primary)
+                          : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() => _filter = e.key);
+                        _loadDashboard();
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -192,10 +290,18 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             Text(
               _filters[_filter] ?? 'Bulan Ini',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.onSurfaceVariant),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.expand_more_rounded, size: 16, color: AppColors.onSurfaceVariant),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 16,
+              color: AppColors.onSurfaceVariant,
+            ),
           ],
         ),
       ),
@@ -214,11 +320,18 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Total Saldo', style: TextStyle(fontSize: 13, color: Colors.white70)),
+          Text(
+            'Total Saldo',
+            style: TextStyle(fontSize: 13, color: Colors.white70),
+          ),
           const SizedBox(height: 6),
           Text(
             'Rp${_formatNumber(saldo.toInt())}',
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white),
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -232,7 +345,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.receipt_long_outlined, size: 12, color: AppColors.secondary),
+                    Icon(
+                      Icons.receipt_long_outlined,
+                      size: 12,
+                      color: AppColors.secondary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       '${_data!['tagihan_belum_bayar'] ?? 0} tagihan belum bayar',
@@ -248,7 +365,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildStatCard(String label, double amount, double percentage, Color color, IconData icon) {
+  Widget _buildStatCard(
+    String label,
+    double amount,
+    double percentage,
+    Color color,
+    IconData icon,
+  ) {
     final isPositive = percentage >= 0;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -256,6 +379,19 @@ class _DashboardPageState extends State<DashboardPage> {
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: 0.1,
+            ), // Warna bayangan (tipis/soft)
+            blurRadius: 10, // Seberapa buram bayangannya
+            spreadRadius: 2, // Seberapa luas bayangannya menyebar
+            offset: const Offset(
+              0,
+              4,
+            ), // Posisi bayangan (x: kanan/kiri, y: bawah/atas)
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,25 +400,40 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.onSurfaceVariant)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             'Rp${_formatNumber(amount.toInt())}',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.onSurface),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
           ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: (isPositive ? const Color(0xFF2E7D32) : AppColors.error).withValues(alpha: 0.1),
+              color: (isPositive ? const Color(0xFF2E7D32) : AppColors.error)
+                  .withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               '${isPositive ? "+" : ""}${percentage.toStringAsFixed(0)}%',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600,
-                  color: isPositive ? const Color(0xFF2E7D32) : AppColors.error),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: isPositive ? const Color(0xFF2E7D32) : AppColors.error,
+              ),
             ),
           ),
         ],
@@ -304,7 +455,22 @@ class _DashboardPageState extends State<DashboardPage> {
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
+          border: Border.all(
+            color: AppColors.onSurface.withValues(alpha: 0.04),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: 0.1,
+              ), // Warna bayangan (tipis/soft)
+              blurRadius: 10, // Seberapa buram bayangannya
+              spreadRadius: 2, // Seberapa luas bayangannya menyebar
+              offset: const Offset(
+                0,
+                4,
+              ), // Posisi bayangan (x: kanan/kiri, y: bawah/atas)
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,12 +478,29 @@ class _DashboardPageState extends State<DashboardPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(children: [
-                  Icon(Icons.speed_outlined, size: 16, color: AppColors.secondary),
-                  const SizedBox(width: 6),
-                  Text('Batas Harian', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.onSurfaceVariant)),
-                ]),
-                Icon(Icons.edit_outlined, size: 14, color: AppColors.onSurfaceVariant),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.speed_outlined,
+                      size: 16,
+                      color: AppColors.secondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Batas Harian',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                Icon(
+                  Icons.edit_outlined,
+                  size: 14,
+                  color: AppColors.onSurfaceVariant,
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -337,17 +520,33 @@ class _DashboardPageState extends State<DashboardPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Terpakai: Rp${_formatNumber(terpakai.toInt())}',
-                    style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant)),
-                Text('Sisa: Rp${_formatNumber(sisa.toInt() < 0 ? 0 : sisa.toInt())}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+                Text(
+                  'Terpakai: Rp${_formatNumber(terpakai.toInt())}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  'Sisa: Rp${_formatNumber(sisa.toInt() < 0 ? 0 : sisa.toInt())}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
               ],
             ),
             if (batas > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('Batas: Rp${_formatNumber(batas.toInt())}',
-                    style: TextStyle(fontSize: 10, color: AppColors.outlineVariant)),
+                child: Text(
+                  'Batas: Rp${_formatNumber(batas.toInt())}',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: AppColors.outlineVariant,
+                  ),
+                ),
               ),
           ],
         ),
@@ -361,8 +560,16 @@ class _DashboardPageState extends State<DashboardPage> {
     if (balance == null) return const SizedBox.shrink();
 
     final categories = (balance['categories'] as List?)?.cast<String>() ?? [];
-    final pemasukan = (balance['pemasukan'] as List?)?.map((e) => (e as num).toDouble()).toList() ?? [];
-    final pengeluaran = (balance['pengeluaran'] as List?)?.map((e) => (e as num).toDouble()).toList() ?? [];
+    final pemasukan =
+        (balance['pemasukan'] as List?)
+            ?.map((e) => (e as num).toDouble())
+            .toList() ??
+        [];
+    final pengeluaran =
+        (balance['pengeluaran'] as List?)
+            ?.map((e) => (e as num).toDouble())
+            .toList() ??
+        [];
 
     if (categories.isEmpty) return const SizedBox.shrink();
 
@@ -372,17 +579,39 @@ class _DashboardPageState extends State<DashboardPage> {
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: 0.1,
+            ), // Warna bayangan (tipis/soft)
+            blurRadius: 10, // Seberapa buram bayangannya
+            spreadRadius: 2, // Seberapa luas bayangannya menyebar
+            offset: const Offset(
+              0,
+              4,
+            ), // Posisi bayangan (x: kanan/kiri, y: bawah/atas)
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Arus Keuangan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+          Text(
+            'Arus Keuangan',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
           const SizedBox(height: 4),
-          Row(children: [
-            _chartLegend(const Color(0xFF2E7D32), 'Pemasukan'),
-            const SizedBox(width: 12),
-            _chartLegend(AppColors.primary, 'Pengeluaran'),
-          ]),
+          Row(
+            children: [
+              _chartLegend(const Color(0xFF2E7D32), 'Pemasukan'),
+              const SizedBox(width: 12),
+              _chartLegend(AppColors.primary, 'Pengeluaran'),
+            ],
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 160,
@@ -392,25 +621,47 @@ class _DashboardPageState extends State<DashboardPage> {
                 gridData: const FlGridData(show: false),
                 titlesData: FlTitlesData(
                   show: true,
-                  bottomTitles: AxisTitles(sideTitles: SideTitles(
-                    showTitles: true,
-                    getTitlesWidget: (value, meta) {
-                      final idx = value.toInt();
-                      if (idx >= categories.length) return const SizedBox.shrink();
-                      final parts = categories[idx].split('-');
-                      return Text('${parts.last}/${parts[1]}', style: TextStyle(fontSize: 9, color: AppColors.onSurfaceVariant));
-                    },
-                    interval: 1,
-                  )),
-                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      getTitlesWidget: (value, meta) {
+                        final idx = value.toInt();
+                        if (idx >= categories.length)
+                          return const SizedBox.shrink();
+                        final parts = categories[idx].split('-');
+                        return Text(
+                          '${parts.last}/${parts[1]}',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        );
+                      },
+                      interval: 1,
+                    ),
+                  ),
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 lineBarsData: [
                   LineChartBarData(
-                    spots: List.generate(categories.length, (i) =>
-                        FlSpot(i.toDouble(), _showCharts ? (pemasukan.length > i ? pemasukan[i] : 0) : 0)),
+                    spots: List.generate(
+                      categories.length,
+                      (i) => FlSpot(
+                        i.toDouble(),
+                        _showCharts
+                            ? (pemasukan.length > i ? pemasukan[i] : 0)
+                            : 0,
+                      ),
+                    ),
                     isCurved: true,
                     color: const Color(0xFF2E7D32),
                     barWidth: 2.5,
@@ -422,8 +673,15 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ),
                   LineChartBarData(
-                    spots: List.generate(categories.length, (i) =>
-                        FlSpot(i.toDouble(), _showCharts ? (pengeluaran.length > i ? pengeluaran[i] : 0) : 0)),
+                    spots: List.generate(
+                      categories.length,
+                      (i) => FlSpot(
+                        i.toDouble(),
+                        _showCharts
+                            ? (pengeluaran.length > i ? pengeluaran[i] : 0)
+                            : 0,
+                      ),
+                    ),
                     isCurved: true,
                     color: AppColors.primary,
                     barWidth: 2.5,
@@ -446,11 +704,24 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _chartLegend(Color color, String label) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 8, height: 8, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
-      const SizedBox(width: 4),
-      Text(label, style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant),
+        ),
+      ],
+    );
   }
 
   Widget _buildKategoriChart() {
@@ -459,7 +730,11 @@ class _DashboardPageState extends State<DashboardPage> {
     if (kategori == null) return const SizedBox.shrink();
 
     final labels = (kategori['labels'] as List?)?.cast<String>() ?? [];
-    final series = (kategori['series'] as List?)?.map((e) => (e as num).toDouble()).toList() ?? [];
+    final series =
+        (kategori['series'] as List?)
+            ?.map((e) => (e as num).toDouble())
+            .toList() ??
+        [];
     final emojis = (kategori['emojis'] as List?) ?? [];
     final colors = (kategori['colors'] as List?) ?? [];
 
@@ -473,11 +748,31 @@ class _DashboardPageState extends State<DashboardPage> {
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: 0.1,
+            ), // Warna bayangan (tipis/soft)
+            blurRadius: 10, // Seberapa buram bayangannya
+            spreadRadius: 2, // Seberapa luas bayangannya menyebar
+            offset: const Offset(
+              0,
+              4,
+            ), // Posisi bayangan (x: kanan/kiri, y: bawah/atas)
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Pengeluaran per Kategori', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+          Text(
+            'Pengeluaran per Kategori',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 120,
@@ -486,7 +781,9 @@ class _DashboardPageState extends State<DashboardPage> {
                 sectionsSpace: 2,
                 centerSpaceRadius: 30,
                 sections: List.generate(labels.length, (i) {
-                  final color = _parseColor(colors.length > i ? colors[i] : null);
+                  final color = _parseColor(
+                    colors.length > i ? colors[i] : null,
+                  );
                   return PieChartSectionData(
                     value: _showCharts ? series[i] : 0,
                     color: color,
@@ -503,16 +800,45 @@ class _DashboardPageState extends State<DashboardPage> {
           ...List.generate(labels.length, (i) {
             final color = _parseColor(colors.length > i ? colors[i] : null);
             final emoji = emojis.length > i ? emojis[i] : null;
-            final pct = total > 0 ? (series[i] / total * 100).toStringAsFixed(0) : '0';
+            final pct = total > 0
+                ? (series[i] / total * 100).toStringAsFixed(0)
+                : '0';
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(children: [
-                Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-                const SizedBox(width: 8),
-                if (emoji != null) ...[Text(emoji, style: const TextStyle(fontSize: 14)), const SizedBox(width: 4)],
-                Expanded(child: Text(labels[i], style: TextStyle(fontSize: 12, color: AppColors.onSurface))),
-                Text('$pct%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.onSurfaceVariant)),
-              ]),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (emoji != null) ...[
+                    Text(emoji, style: const TextStyle(fontSize: 14)),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Text(
+                      labels[i],
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$pct%',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             );
           }),
         ],
@@ -527,7 +853,14 @@ class _DashboardPageState extends State<DashboardPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Tagihan Mendatang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+        Text(
+          'Tagihan Mendatang',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.onSurface,
+          ),
+        ),
         const SizedBox(height: 10),
         SizedBox(
           height: 80,
@@ -546,7 +879,20 @@ class _DashboardPageState extends State<DashboardPage> {
               final jatuhTempo = t['jatuh_tempo'] != null
                   ? DateTime.parse(t['jatuh_tempo']).toLocal()
                   : null;
-              final months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+              final months = [
+                'Jan',
+                'Feb',
+                'Mar',
+                'Apr',
+                'Mei',
+                'Jun',
+                'Jul',
+                'Agu',
+                'Sep',
+                'Okt',
+                'Nov',
+                'Des',
+              ];
               final dateStr = jatuhTempo != null
                   ? '${jatuhTempo.day} ${months[jatuhTempo.month - 1]}'
                   : '';
@@ -556,27 +902,70 @@ class _DashboardPageState extends State<DashboardPage> {
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
+                  border: Border.all(
+                    color: AppColors.onSurface.withValues(alpha: 0.04),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(children: [
-                      Container(
-                        width: 28, height: 28,
-                        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                        child: Center(child: emoji != null ? Text(emoji, style: const TextStyle(fontSize: 14)) : Icon(Icons.receipt_long_outlined, size: 14, color: color)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(nama, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    ]),
+                    Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Center(
+                            child: emoji != null
+                                ? Text(
+                                    emoji,
+                                    style: const TextStyle(fontSize: 14),
+                                  )
+                                : Icon(
+                                    Icons.receipt_long_outlined,
+                                    size: 14,
+                                    color: color,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            nama,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Rp${_formatNumber(nominal.toInt())}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.onSurface)),
+                        Text(
+                          'Rp${_formatNumber(nominal.toInt())}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
                         if (dateStr.isNotEmpty)
-                          Text(dateStr, style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
+                          Text(
+                            dateStr,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -609,18 +998,48 @@ class _DashboardPageState extends State<DashboardPage> {
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.onSurface.withValues(alpha: 0.04)),
-          ),
-          child: Row(children: [
-            Container(
-              width: 36, height: 36,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-              child: Center(child: emoji != null ? Text(emoji, style: const TextStyle(fontSize: 16)) : Icon(Icons.receipt_outlined, size: 16, color: color)),
+            border: Border.all(
+              color: AppColors.onSurface.withValues(alpha: 0.04),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(tujuan, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.onSurface), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            Text('-Rp${_formatNumber(total.toInt())}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
-          ]),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Center(
+                  child: emoji != null
+                      ? Text(emoji, style: const TextStyle(fontSize: 16))
+                      : Icon(Icons.receipt_outlined, size: 16, color: color),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  tujuan,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                '-Rp${_formatNumber(total.toInt())}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+            ],
+          ),
         );
       }).toList(),
     );
@@ -628,13 +1047,17 @@ class _DashboardPageState extends State<DashboardPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Transaksi Terbaru', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+        Text(
+          'Transaksi Terbaru',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppColors.onSurface,
+          ),
+        ),
         const SizedBox(height: 10),
         if (items.length > 4)
-          SizedBox(
-            height: 200,
-            child: SingleChildScrollView(child: list),
-          )
+          SizedBox(height: 200, child: SingleChildScrollView(child: list))
         else
           list,
       ],
@@ -642,11 +1065,14 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _showEditBatasHarian(double currentBatas) {
-    final formatted = currentBatas > 0 ? _formatNumber(currentBatas.toInt()) : '';
+    final formatted = currentBatas > 0
+        ? _formatNumber(currentBatas.toInt())
+        : '';
     final controller = TextEditingController(text: formatted);
     // Place cursor at end
     controller.selection = TextSelection.fromPosition(
-        TextPosition(offset: controller.text.length));
+      TextPosition(offset: controller.text.length),
+    );
     final formKey = GlobalKey<FormState>();
 
     showModalBottomSheet(
@@ -659,7 +1085,9 @@ class _DashboardPageState extends State<DashboardPage> {
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
-            left: 20, right: 20, top: 12,
+            left: 20,
+            right: 20,
+            top: 12,
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
           child: Form(
@@ -667,30 +1095,67 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 36, height: 4, decoration: BoxDecoration(
-                  color: AppColors.outlineVariant, borderRadius: BorderRadius.circular(2))),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.outlineVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
                 const SizedBox(height: 16),
-                Text('Atur Batas Harian', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.onSurface)),
+                Text(
+                  'Atur Batas Harian',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: controller,
                   keyboardType: TextInputType.number,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
-                    CurrencyTextInputFormatter.currency(locale: 'id', decimalDigits: 0, symbol: ''),
+                    CurrencyTextInputFormatter.currency(
+                      locale: 'id',
+                      decimalDigits: 0,
+                      symbol: '',
+                    ),
                   ],
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.onSurface),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onSurface,
+                  ),
                   textAlign: TextAlign.center,
                   decoration: InputDecoration(
                     prefixText: 'Rp ',
-                    prefixStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.onSurfaceVariant.withValues(alpha: 0.5)),
+                    prefixStyle: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurfaceVariant.withValues(alpha: 0.5),
+                    ),
                     hintText: '0',
-                    hintStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.outlineVariant),
-                    filled: true, fillColor: AppColors.surfaceContainerLow,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    hintStyle: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.outlineVariant,
+                    ),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
-                  validator: (v) => (v == null || v.isEmpty) ? 'Wajib diisi' : null,
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? 'Wajib diisi' : null,
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -698,7 +1163,11 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: ElevatedButton(
                     onPressed: () async {
                       if (formKey.currentState?.validate() ?? false) {
-                        final val = double.tryParse(controller.text.replaceAll('.', '')) ?? 0;
+                        final val =
+                            double.tryParse(
+                              controller.text.replaceAll('.', ''),
+                            ) ??
+                            0;
                         final success = await _repository.setBatasHarian(val);
                         if (mounted) {
                           Navigator.pop(ctx);
@@ -708,11 +1177,15 @@ class _DashboardPageState extends State<DashboardPage> {
                               type: ToastificationType.success,
                               style: ToastificationStyle.flat,
                               title: const Text('Berhasil'),
-                              description: const Text('Batas harian diperbarui'),
+                              description: const Text(
+                                'Batas harian diperbarui',
+                              ),
                               alignment: Alignment.topCenter,
                               autoCloseDuration: const Duration(seconds: 3),
                               borderRadius: BorderRadius.circular(12.0),
-                              closeButton: const ToastCloseButton(showType: CloseButtonShowType.none),
+                              closeButton: const ToastCloseButton(
+                                showType: CloseButtonShowType.none,
+                              ),
                               dragToClose: true,
                             );
                             _loadDashboard();
@@ -724,10 +1197,18 @@ class _DashboardPageState extends State<DashboardPage> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       elevation: 0,
                     ),
-                    child: const Text('Simpan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    child: const Text(
+                      'Simpan',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],

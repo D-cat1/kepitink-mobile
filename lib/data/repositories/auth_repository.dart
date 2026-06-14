@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+
 import '../models/auth_response.dart';
 import '../models/user_model.dart';
 import '../services/api_client.dart';
+import '../services/notification_service.dart';
 import '../services/token_storage.dart';
 
 class AuthRepository {
@@ -9,9 +12,8 @@ class AuthRepository {
   final TokenStorage _tokenStorage;
 
   AuthRepository({ApiClient? apiClient, TokenStorage? tokenStorage})
-      : _apiClient = apiClient ?? ApiClient(),
-        _tokenStorage = tokenStorage ?? TokenStorage();
-
+    : _apiClient = apiClient ?? ApiClient(),
+      _tokenStorage = tokenStorage ?? TokenStorage();
 
   Future<AuthResponse> login(String email, String password) async {
     final response = await _apiClient.post(
@@ -24,11 +26,17 @@ class AuthRepository {
 
     if (authResponse.isSuccess) {
       await _tokenStorage.saveToken(authResponse.data!.accessToken);
+
+      // Kirim FCM token ke backend setelah login berhasil
+      try {
+        await NotificationService.instance.sendTokenToServer();
+      } catch (e) {
+        debugPrint('Gagal kirim FCM token saat login: $e');
+      }
     }
 
     return authResponse;
   }
-
 
   Future<UserModel?> getProfile() async {
     final response = await _apiClient.getAuthenticated('/auth/profile');
@@ -47,19 +55,28 @@ class AuthRepository {
     return null;
   }
 
- 
   Future<bool> isLoggedIn() async {
     return await _tokenStorage.hasToken();
   }
 
-  /// Logout - hit endpoint and clear token
+  /// Logout - hapus FCM token dari server, hit endpoint logout, clear local token
   Future<void> logout() async {
+    // 1. Hapus FCM token dari backend sebelum logout
+    try {
+      await NotificationService.instance.removeTokenFromServer();
+    } catch (e) {
+      debugPrint('⚠️ Gagal hapus FCM token saat logout: $e');
+    }
+
+    // 2. Hit logout endpoint untuk invalidate JWT
     await _apiClient.postAuthenticated('/auth/logout');
+
+    // 3. Hapus token lokal
     await _tokenStorage.deleteToken();
   }
 
- 
   Future<void> clearSession() async {
     await _tokenStorage.deleteToken();
   }
 }
+
